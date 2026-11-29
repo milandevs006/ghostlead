@@ -115,3 +115,14 @@ def test_upgrade_existing_schema(workspace,tmp_path,monkeypatch):
     with sqlite3.connect(path) as c:
         assert c.execute('SELECT id,name,url FROM sites').fetchall()==[(42,'Existing website','https://www.example.com')]
         assert c.execute('SELECT COUNT(*) FROM domain_proofs').fetchone()==(0,)
+
+
+def test_inventory_summary_excludes_challenge_material(workspace):
+    main, client, site_id = workspace
+    path = '/api/verification-summary'
+    assert TestClient(main.app).get(path).status_code == 401
+    assert client.get(path).json()[str(site_id)] == {'status': 'unverified', 'expires_at': None}
+    challenge = client.post(f'/api/verification/{site_id}/challenge', json={'authorized': True}).json()
+    assert client.get(path).json()[str(site_id)] == {
+        'status': 'pending', 'expires_at': challenge['challenge_expires_at']
+    }
