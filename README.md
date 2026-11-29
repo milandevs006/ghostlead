@@ -1,21 +1,18 @@
-<div align="center">
-
 # GhostLead
 
-![GhostLead — Every lead matters. Local monitoring foundation.](docs/assets/v0.3.0/hero.gif)
+**Lead Integrity & Revenue Protection Platform**
 
-**Lead integrity & revenue protection**
+[Static, reduced-motion walkthrough](docs/assets/v0.3.0-monolith/STATIC.md) · [Windows installation and Git commands](docs/monolith/Windows.md) · [Acceptance checklist](docs/monolith/Verification.md)
 
-![Release target](https://img.shields.io/badge/release_target-v0.3.0-2867A7?style=for-the-badge)
-[Release tags](https://github.com/milandevs006/ghostlead/tags)
-![Stage](https://img.shields.io/badge/stage-3.10-597593?style=for-the-badge)
-![Data](https://img.shields.io/badge/data-zero_demo-16796E?style=for-the-badge)
+![Sequence of actual GhostLead inventory, observation and analytics screens from an isolated loopback replay](docs/assets/v0.3.0-monolith/workspace-tour.gif)
 
-[What is GhostLead?](#what-is-ghostlead) · [What's new](#release-readiness-stage-310) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Roadmap](#development-roadmap)
+## PROJECT MONOLITH
 
-[Static, reduced-motion edition](docs/assets/v0.3.0/STATIC.md)
+The OpenStatus Precision workspace groups website management, lead reconciliation, technical intelligence and monitoring evidence into five navigation groups. Use Ctrl+K or Cmd+K for a page, website or monitor. Select a recorded result to inspect its timestamp, duration and evidence. The component system uses local fonts, keyboard-operable dialogs and reduced-motion styles.
 
-</div>
+This feature branch is based on v0.3.0. It contains the working frontend and an authenticated, read-only local verification summary. Existing single-owner sessions, database tables, proof rules, imports, Lab tools and analytics calculations retain their contracts. The figures in the walkthrough come from isolated review data.
+
+[Architecture and attribution](docs/monolith/Architecture.md) · [Before and after](docs/assets/v0.3.0-monolith/STATIC.md) · [Baseline installation](INSTALL.md)
 
 ---
 
@@ -506,7 +503,7 @@ Do not expose the development servers publicly. Public deployment requires furth
 | 3.10 — Security and integration testing | Linux regression and analytics checks passed; Windows and browser gates pending |
 | v0.3.0 — Stable local release | Publish only after acceptance; see release tags |
 
-PROJECT MONOLITH (OpenStatus-inspired UI redesign) remains on hold.
+PROJECT MONOLITH is available for review on the feature branch. The v0.3.0 release tag still identifies the baseline.
 
 Development will pause after the v0.3.0 release. Future CRM/API integrations, production security, multi-tenancy, billing and commercial launch are deferred.
 
