@@ -370,6 +370,18 @@ def verification_state(site, proof):
             'verified_until':proof.verified_until or None, 'last_result':proof.last_result,
             'retry_at':proof.checked_at+dv.RETRY_SECONDS if proof.checked_at else None}
 
+@app.get('/api/verification-summary')
+def verification_summary(s: Session = Depends(auth)):
+    """Local inventory labels without challenge values or network requests."""
+    rows = s.execute(select(Site, DomainProof).outerjoin(DomainProof, DomainProof.site_id == Site.id))
+    summary = {}
+    for site, proof in rows:
+        state = verification_state(site, proof)
+        expiry = {'verified': 'verified_until', 'pending': 'challenge_expires_at'}.get(state['status'])
+        summary[site.id] = {'status': state['status'], 'expires_at': state.get(expiry) if expiry else None}
+    return summary
+
+
 @app.get('/api/verification/{site_id}')
 def domain_status(site_id:int, s:Session=Depends(auth)):
     site = verification_site(s, site_id)
