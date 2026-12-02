@@ -1,0 +1,49 @@
+{
+  "purpose": "Isolated test replay of an archived GhostLead loopback Lab report",
+  "observed_at": "2026-11-25T11:37:07.762726+00:00",
+  "url": "http://127.0.0.1:43067",
+  "observations": [
+    {
+      "path": "/",
+      "status_code": 200,
+      "latency_ms": 1,
+      "classification": "healthy"
+    },
+    {
+      "path": "/broken",
+      "status_code": 404,
+      "latency_ms": 1,
+      "classification": "broken_link"
+    },
+    {
+      "path": "/contact",
+      "status_code": 200,
+      "latency_ms": 1,
+      "classification": "healthy"
+    },
+    {
+      "path": "/lab/results",
+      "status_code": 200,
+      "latency_ms": 1,
+      "classification": "healthy"
+    },
+    {
+      "path": "/pricing",
+      "status_code": 200,
+      "latency_ms": 1,
+      "classification": "healthy"
+    },
+    {
+      "path": "/slow",
+      "status_code": 200,
+      "latency_ms": 2003,
+      "classification": "slow"
+    },
+    {
+      "path": "/unavailable",
+      "status_code": 503,
+      "latency_ms": 1,
+      "classification": "server_error"
+    }
+  ]
+}
