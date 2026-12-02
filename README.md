@@ -2,6 +2,14 @@
 
 **Lead Integrity & Revenue Protection Platform**
 
+![GhostLead v0.3.1 stability release summary](docs/assets/v0.3.1/stability.gif)
+
+[Static release summary](docs/assets/v0.3.1/STATIC.md) · [v0.3.1 release notes and acceptance](RELEASE-v0.3.1.md)
+
+## v0.3.1 — MONOLITH stability
+
+The release candidate consolidates the MONOLITH redesign and the cross-spawn 7.1.2 dependency update. The owner reported 157 passing Windows regression tests. See the verification report below for the isolated browser checks. Publish the stable tag only after local acceptance and audit review. SQLite is still the application database; PostgreSQL migration is planned for Stage 4.1. No schema or monitoring execution changes are included.
+
 [Static, reduced-motion walkthrough](docs/assets/v0.3.0-monolith/STATIC.md) · [Windows installation and Git commands](docs/monolith/Windows.md) · [Acceptance checklist](docs/monolith/Verification.md)
 
 ![Sequence of actual GhostLead inventory, observation and analytics screens from an isolated loopback replay](docs/assets/v0.3.0-monolith/workspace-tour.gif)
@@ -10,7 +18,7 @@
 
 The OpenStatus Precision workspace groups website management, lead reconciliation, technical intelligence and monitoring evidence into five navigation groups. Use Ctrl+K or Cmd+K for a page, website or monitor. Select a recorded result to inspect its timestamp, duration and evidence. The component system uses local fonts, keyboard-operable dialogs and reduced-motion styles.
 
-This feature branch is based on v0.3.0. It contains the working frontend and an authenticated, read-only local verification summary. Existing single-owner sessions, database tables, proof rules, imports, Lab tools and analytics calculations retain their contracts. The figures in the walkthrough come from isolated review data.
+The MONOLITH implementation is based on v0.3.0 and integrated into develop. It contains the working frontend and an authenticated, read-only local verification summary. Existing single-owner sessions, database tables, proof rules, imports, Lab tools and analytics calculations retain their contracts. The figures in the walkthrough come from isolated review data.
 
 [Architecture and attribution](docs/monolith/Architecture.md) · [Before and after](docs/assets/v0.3.0-monolith/STATIC.md) · [Baseline installation](INSTALL.md)
 
@@ -27,7 +35,7 @@ GhostLead is an evolving lead integrity platform for businesses and digital agen
 - **Understand** public domain infrastructure with real DNS lookups.
 
 > [!IMPORTANT]
-> This README describes the **v0.3.0 local release target**. Release publication is conditional on the Stage 3.10 gates; consult the repository tags for the latest published version. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
+> This README describes the **v0.3.1 local stability release candidate**. Release publication is conditional on the acceptance gates in RELEASE-v0.3.1.md; consult the repository tags for the latest published version. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
 
 ## Release readiness (Stage 3.10)
 
