@@ -1,0 +1,2 @@
+# Optional local PostgreSQL readiness tools; no new dependency for SQLite-only startup.
+psycopg[binary]>=3.2,<4

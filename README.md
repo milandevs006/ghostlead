@@ -6,6 +6,14 @@
 
 [Static release summary](docs/assets/v0.3.1/STATIC.md) · [v0.3.1 release notes and acceptance](RELEASE-v0.3.1.md)
 
+## v0.4.0-alpha.1 — Database connection boundary
+
+![Illustrated database boundary: SQLite active, PostgreSQL readiness only](docs/assets/v0.4-alpha.1/database-boundary.gif)
+
+[Static release walkthrough](docs/assets/v0.4-alpha.1/STATIC.md) · [Stage 4.1.2 setup, verification and Git commands](STAGE-4.1.2.md)
+
+The existing SQLite workspace remains active. A dedicated SQLAlchemy database module preserves its connection settings, while an optional Psycopg 3 driver and read-only local PostgreSQL readiness probe validate the separate application and migration roles. PostgreSQL application startup is intentionally blocked until explicit schema migrations and validated data transfer. No schema changes, external monitoring or production data import are included. The 27 focused tests passed in the authoring environment; full Windows regression and actual PostgreSQL connectivity via the new driver remain local acceptance gates.
+
 ## v0.3.1 — MONOLITH stability
 
 The release candidate consolidates the MONOLITH redesign and the cross-spawn 7.1.2 dependency update. The owner reported 157 passing Windows regression tests. See the verification report below for the isolated browser checks. Publish the stable tag only after local acceptance and audit review. SQLite is still the application database; PostgreSQL migration is planned for Stage 4.1. No schema or monitoring execution changes are included.
@@ -35,7 +43,7 @@ GhostLead is an evolving lead integrity platform for businesses and digital agen
 - **Understand** public domain infrastructure with real DNS lookups.
 
 > [!IMPORTANT]
-> This README describes the **v0.3.1 local stability release candidate**. Release publication is conditional on the acceptance gates in RELEASE-v0.3.1.md; consult the repository tags for the latest published version. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
+> This README describes the **v0.4.0-alpha.1 development milestone**, based on the v0.3.1 stable tag. SQLite remains active and PostgreSQL application startup is disabled until migration acceptance. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
 
 ## Release readiness (Stage 3.10)
 

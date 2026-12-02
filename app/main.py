@@ -9,7 +9,8 @@ from fastapi import FastAPI, Request, HTTPException, Depends, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from sqlalchemy import create_engine, String, Integer, Text, ForeignKey, UniqueConstraint, select, func, event, delete
+from sqlalchemy import String, Integer, Text, ForeignKey, UniqueConstraint, select, func, delete
+from .database import application_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session
 from sqlalchemy.exc import IntegrityError
 
@@ -17,12 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'data'
 DATA.mkdir(exist_ok=True)
 DB_URL = os.getenv('GHOSTLEAD_DATABASE_URL', f'sqlite:///{DATA / "ghostlead.db"}')
-engine = create_engine(DB_URL, connect_args={'check_same_thread': False} if DB_URL.startswith('sqlite') else {})
-if DB_URL.startswith('sqlite'):
-    @event.listens_for(engine, 'connect')
-    def sqlite_fk(conn, _):
-        conn.execute('PRAGMA foreign_keys=ON')
-        conn.execute('PRAGMA busy_timeout=5000')
+engine = application_engine(DB_URL)
 class Base(DeclarativeBase): pass
 class Owner(Base):
     __tablename__='owners'
@@ -72,7 +68,7 @@ class ImportLog(Base):
     rows: Mapped[int]=mapped_column(Integer)
     created_at: Mapped[str]=mapped_column(String(32))
 Base.metadata.create_all(engine)
-app=FastAPI(title='GhostLead',version='0.3.1',docs_url=None,redoc_url=None,openapi_url=None)
+app=FastAPI(title='GhostLead',version='0.4.0-alpha.1',docs_url=None,redoc_url=None,openapi_url=None)
 app.mount('/static',StaticFiles(directory=ROOT/'app/static'),name='static')
 ph=PasswordHasher()
 COOKIE='ghostlead_session'
