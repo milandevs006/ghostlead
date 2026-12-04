@@ -6,6 +6,14 @@
 
 [Static release summary](docs/assets/v0.3.1/STATIC.md) · [v0.3.1 release notes and acceptance](RELEASE-v0.3.1.md)
 
+## v0.4.0-alpha.4 — Isolated PostgreSQL compatibility
+
+![Illustrated compatibility workflow: separate database, restricted role, API checks and cutover gate](docs/assets/v0.4-alpha.4/compatibility.gif)
+
+[Static walkthrough](docs/assets/v0.4-alpha.4/STATIC.md) · [Stage 4.1.5 setup and acceptance](STAGE-4.1.5.md)
+
+The explicit compatibility runner provisions a separate `ghostlead_compat` database and exercises actual workspace API routes against its restricted application role, including authentication, records, imports, transaction rollback, journey updates and cascading deletes. DNS results are mocked and test fixtures stay in the disposable database. Fifteen focused guard tests passed; the six API workflow groups passed on an isolated SQLite fixture reconstructed from earlier archives. Actual PostgreSQL execution and the cumulative regression suite remain local acceptance gates. The existing SQLite workspace and real PostgreSQL migration destination remain untouched. No cutover, external monitoring or production deployment is included.
+
 ## v0.4.0-alpha.3 — Transactional data transfer
 
 ![Illustrated migration rehearsal: private snapshot, validate, copy, compare, rollback](docs/assets/v0.4-alpha.3/data-transfer.gif)
@@ -59,7 +67,7 @@ GhostLead is an evolving lead integrity platform for businesses and digital agen
 - **Understand** public domain infrastructure with real DNS lookups.
 
 > [!IMPORTANT]
-> This README describes the **v0.4.0-alpha.3 development milestone**, based on the v0.3.1 stable tag. SQLite remains active and PostgreSQL application startup is disabled until migration acceptance. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
+> This README describes the **v0.4.0-alpha.4 development milestone**, based on the v0.3.1 stable tag. SQLite remains active and PostgreSQL application startup is disabled until migration acceptance. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
 
 ## Release readiness (Stage 3.10)
 
