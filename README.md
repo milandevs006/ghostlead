@@ -6,6 +6,14 @@
 
 [Static release summary](docs/assets/v0.3.1/STATIC.md) · [v0.3.1 release notes and acceptance](RELEASE-v0.3.1.md)
 
+## v0.4.0-alpha.6 — Tenant ownership preflight
+
+![Illustrated ownership inventory: existing workspace, ownership paths, read-only validation, future isolation](docs/assets/v0.4-alpha.6/tenant-preflight.gif)
+
+[Static walkthrough](docs/assets/v0.4-alpha.6/STATIC.md) · [Stage 4.2.1 ownership contract and acceptance](STAGE-4.2.1.md)
+
+A read-only local PostgreSQL inventory validates the existing single-owner workspace and resolves seven child-table ownership paths to site records. It reports counts, never record contents. The first multi-tenancy milestone defines the proposed ownership model; it does not create organizations or enable tenant registration, tenant-aware authentication or row-level security. Twelve focused tests passed on isolated SQLite fixtures; live PostgreSQL and full regression are local acceptance gates. Existing records and runtime behavior are unchanged.
+
 ## v0.4.0-alpha.5 — Guarded PostgreSQL cutover
 
 ![Illustrated cutover sequence: freeze, snapshot, rehearse, transfer, verify, activate](docs/assets/v0.4-alpha.5/cutover.gif)
@@ -75,7 +83,7 @@ GhostLead is an evolving lead integrity platform for businesses and digital agen
 - **Understand** public domain infrastructure with real DNS lookups.
 
 > [!IMPORTANT]
-> This README describes the **v0.4.0-alpha.5 development milestone**, based on the v0.3.1 stable tag. SQLite remains active until explicit local cutover acceptance. PostgreSQL startup requires the guarded launcher and activation marker. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
+> This README describes the **v0.4.0-alpha.6 development milestone**, based on the v0.3.1 stable tag. SQLite remains active until explicit local cutover acceptance. PostgreSQL startup requires the guarded launcher and activation marker. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
 
 ## Release readiness (Stage 3.10)
 
