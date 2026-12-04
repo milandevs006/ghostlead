@@ -36,8 +36,13 @@ def runtime_pg(password):
 
 def validate_connection(conn):
     require_identity(conn, 'ghostlead_app')
-    require(set(inspect(conn).get_table_names(schema='public')) == set(TABLES) | {VERSION_TABLE}, 'Unexpected PostgreSQL table inventory.')
-    require(permissions_ok(conn), 'PostgreSQL permissions mismatch.')
+    from .organization_schema import BASE_TABLES, TARGET_TABLES, validate_organization
+    existing = set(inspect(conn).get_table_names(schema='public'))
+    require(existing in (BASE_TABLES, TARGET_TABLES), 'Unexpected PostgreSQL table inventory.')
+    if existing == TARGET_TABLES:
+        validate_organization(conn)
+    else:
+        require(permissions_ok(conn), 'PostgreSQL permissions mismatch.')
     require(conn.scalar(text('SELECT count(*) FROM public.owners WHERE id=1')) == 1,
             'Existing owner missing. Refusing to start an empty workspace.')
     require(conn.scalar(text('SELECT count(*) FROM public.owners')) == 1, 'Unexpected owner inventory.')

@@ -6,6 +6,14 @@
 
 [Static release summary](docs/assets/v0.3.1/STATIC.md) · [v0.3.1 release notes and acceptance](RELEASE-v0.3.1.md)
 
+## v0.4.0-alpha.7 — Organization schema foundation
+
+![Illustrated organization migration: backup, rehearsal, backfill and verification](docs/assets/v0.4-alpha.7/organization-foundation.gif)
+
+[Static walkthrough](docs/assets/v0.4-alpha.7/STATIC.md) · [Stage 4.2.2 migration, acceptance and recovery](STAGE-4.2.2.md)
+
+A guarded PostgreSQL-only Alembic revision creates the first organization from the existing owner workspace and assigns existing website and import roots to it. Non-null foreign keys, indexed root columns and temporary singleton checks preserve the single-owner operating model. The runtime account can read the organization but cannot manage organizations. Dry-run rehearsal rolls back transactional DDL; applying requires an explicit backup confirmation. The existing API and SQLite baseline remain unchanged. Nineteen focused tests plus 24 earlier cutover/inventory tests passed on isolated fixtures, SQL compilation and mocks; live PostgreSQL and full regression remain local acceptance gates. Tenant registration, tenant-aware authorization, RLS and production multi-tenancy are not enabled.
+
 ## v0.4.0-alpha.6 — Tenant ownership preflight
 
 ![Illustrated ownership inventory: existing workspace, ownership paths, read-only validation, future isolation](docs/assets/v0.4-alpha.6/tenant-preflight.gif)
@@ -83,7 +91,7 @@ GhostLead is an evolving lead integrity platform for businesses and digital agen
 - **Understand** public domain infrastructure with real DNS lookups.
 
 > [!IMPORTANT]
-> This README describes the **v0.4.0-alpha.6 development milestone**, based on the v0.3.1 stable tag. SQLite remains active until explicit local cutover acceptance. PostgreSQL startup requires the guarded launcher and activation marker. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
+> This README describes the **v0.4.0-alpha.7 development milestone**, based on the v0.3.1 stable tag. SQLite remains active until explicit local cutover acceptance. PostgreSQL startup requires the guarded launcher and activation marker. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
 
 ## Release readiness (Stage 3.10)
 

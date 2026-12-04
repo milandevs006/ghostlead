@@ -69,7 +69,7 @@ class ImportLog(Base):
     created_at: Mapped[str]=mapped_column(String(32))
 if engine.dialect.name == 'sqlite':
     Base.metadata.create_all(engine)
-app=FastAPI(title='GhostLead',version='0.4.0-alpha.6',docs_url=None,redoc_url=None,openapi_url=None)
+app=FastAPI(title='GhostLead',version='0.4.0-alpha.7',docs_url=None,redoc_url=None,openapi_url=None)
 app.mount('/static',StaticFiles(directory=ROOT/'app/static'),name='static')
 ph=PasswordHasher()
 COOKIE='ghostlead_session'
