@@ -6,6 +6,14 @@
 
 [Static release summary](docs/assets/v0.3.1/STATIC.md) · [v0.3.1 release notes and acceptance](RELEASE-v0.3.1.md)
 
+## v0.4.0-alpha.3 — Transactional data transfer
+
+![Illustrated migration rehearsal: private snapshot, validate, copy, compare, rollback](docs/assets/v0.4-alpha.3/data-transfer.gif)
+
+[Static walkthrough](docs/assets/v0.4-alpha.3/STATIC.md) · [Stage 4.1.4 setup, tests and Git commands](STAGE-4.1.4.md)
+
+The data-transfer utility creates a private consistent SQLite snapshot and rehearses PostgreSQL inserts, full row comparisons and transactional sequence restart against the versioned empty schema. Default execution rolls back. IDs, password hashes and workspace records are preserved; login sessions are intentionally excluded. An explicit commit requires a frozen source and an empty target; SQLite stays active until the compatibility and cutover gates. Fourteen isolated fixture tests passed; live PostgreSQL and full Windows regression remain acceptance gates. No external monitoring or production deployment is included.
+
 ## v0.4.0-alpha.2 — Versioned PostgreSQL schema
 
 ![Illustrated migration sequence: guarded role, Alembic revision, eleven tables, restricted application access](docs/assets/v0.4-alpha.2/schema-migration.gif)
@@ -51,7 +59,7 @@ GhostLead is an evolving lead integrity platform for businesses and digital agen
 - **Understand** public domain infrastructure with real DNS lookups.
 
 > [!IMPORTANT]
-> This README describes the **v0.4.0-alpha.2 development milestone**, based on the v0.3.1 stable tag. SQLite remains active and PostgreSQL application startup is disabled until migration acceptance. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
+> This README describes the **v0.4.0-alpha.3 development milestone**, based on the v0.3.1 stable tag. SQLite remains active and PostgreSQL application startup is disabled until migration acceptance. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
 
 ## Release readiness (Stage 3.10)
 
