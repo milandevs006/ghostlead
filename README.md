@@ -6,6 +6,14 @@
 
 [Static release summary](docs/assets/v0.3.1/STATIC.md) · [v0.3.1 release notes and acceptance](RELEASE-v0.3.1.md)
 
+## v0.4.0-alpha.2 — Versioned PostgreSQL schema
+
+![Illustrated migration sequence: guarded role, Alembic revision, eleven tables, restricted application access](docs/assets/v0.4-alpha.2/schema-migration.gif)
+
+[Static migration walkthrough](docs/assets/v0.4-alpha.2/STATIC.md) · [Stage 4.1.3 installation and acceptance](STAGE-4.1.3.md)
+
+A guarded local migration runner provisions eleven application tables and the Alembic revision table in the dedicated PostgreSQL database. Only the migration role creates schema objects; the application role receives scoped data and sequence privileges, not migration-table access. SQLite remains the active application database. No data transfer, live external monitoring or PostgreSQL application startup is included. Six focused migration tests passed using isolated SQLite and PostgreSQL SQL compilation; live PostgreSQL and the full regression suite are local acceptance gates.
+
 ## v0.4.0-alpha.1 — Database connection boundary
 
 ![Illustrated database boundary: SQLite active, PostgreSQL readiness only](docs/assets/v0.4-alpha.1/database-boundary.gif)
@@ -43,7 +51,7 @@ GhostLead is an evolving lead integrity platform for businesses and digital agen
 - **Understand** public domain infrastructure with real DNS lookups.
 
 > [!IMPORTANT]
-> This README describes the **v0.4.0-alpha.1 development milestone**, based on the v0.3.1 stable tag. SQLite remains active and PostgreSQL application startup is disabled until migration acceptance. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
+> This README describes the **v0.4.0-alpha.2 development milestone**, based on the v0.3.1 stable tag. SQLite remains active and PostgreSQL application startup is disabled until migration acceptance. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
 
 ## Release readiness (Stage 3.10)
 

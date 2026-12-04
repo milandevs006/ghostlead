@@ -1,0 +1,2 @@
+-r requirements-postgres.txt
+alembic>=1.14,<2
