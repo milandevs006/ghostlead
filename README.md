@@ -6,6 +6,14 @@
 
 [Static release summary](docs/assets/v0.3.1/STATIC.md) · [v0.3.1 release notes and acceptance](RELEASE-v0.3.1.md)
 
+## v0.4.0-alpha.5 — Guarded PostgreSQL cutover
+
+![Illustrated cutover sequence: freeze, snapshot, rehearse, transfer, verify, activate](docs/assets/v0.4-alpha.5/cutover.gif)
+
+[Static walkthrough](docs/assets/v0.4-alpha.5/STATIC.md) · [Stage 4.1.6 setup, acceptance and recovery](STAGE-4.1.6.md)
+
+An explicit launcher enables the dedicated local PostgreSQL workspace after a fresh frozen SQLite snapshot, verified transfer and independent full row comparison. PostgreSQL startup uses the restricted application account and does not issue startup DDL. A local activation marker blocks the old default SQLite startup; the original database and private backup are retained. Twelve focused tests passed with isolated SQLite and mocked engines; live cutover and full regression remain local acceptance gates. No multi-tenancy, external HTTP monitoring or production deployment is included.
+
 ## v0.4.0-alpha.4 — Isolated PostgreSQL compatibility
 
 ![Illustrated compatibility workflow: separate database, restricted role, API checks and cutover gate](docs/assets/v0.4-alpha.4/compatibility.gif)
@@ -67,7 +75,7 @@ GhostLead is an evolving lead integrity platform for businesses and digital agen
 - **Understand** public domain infrastructure with real DNS lookups.
 
 > [!IMPORTANT]
-> This README describes the **v0.4.0-alpha.4 development milestone**, based on the v0.3.1 stable tag. SQLite remains active and PostgreSQL application startup is disabled until migration acceptance. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
+> This README describes the **v0.4.0-alpha.5 development milestone**, based on the v0.3.1 stable tag. SQLite remains active until explicit local cutover acceptance. PostgreSQL startup requires the guarded launcher and activation marker. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
 
 ## Release readiness (Stage 3.10)
 

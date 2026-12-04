@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import String, Integer, Text, ForeignKey, UniqueConstraint, select, func, delete
-from .database import application_engine
+from .runtime_database import runtime_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session
 from sqlalchemy.exc import IntegrityError
 
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'data'
 DATA.mkdir(exist_ok=True)
 DB_URL = os.getenv('GHOSTLEAD_DATABASE_URL', f'sqlite:///{DATA / "ghostlead.db"}')
-engine = application_engine(DB_URL)
+engine = runtime_engine(DB_URL, DATA)
 class Base(DeclarativeBase): pass
 class Owner(Base):
     __tablename__='owners'
@@ -67,8 +67,9 @@ class ImportLog(Base):
     filename: Mapped[str]=mapped_column(String(250))
     rows: Mapped[int]=mapped_column(Integer)
     created_at: Mapped[str]=mapped_column(String(32))
-Base.metadata.create_all(engine)
-app=FastAPI(title='GhostLead',version='0.4.0-alpha.4',docs_url=None,redoc_url=None,openapi_url=None)
+if engine.dialect.name == 'sqlite':
+    Base.metadata.create_all(engine)
+app=FastAPI(title='GhostLead',version='0.4.0-alpha.5',docs_url=None,redoc_url=None,openapi_url=None)
 app.mount('/static',StaticFiles(directory=ROOT/'app/static'),name='static')
 ph=PasswordHasher()
 COOKIE='ghostlead_session'
@@ -236,7 +237,8 @@ class JourneyLayout(Base):
     revision: Mapped[int] = mapped_column(Integer)
     updated_at: Mapped[str] = mapped_column(String(32))
 
-JourneyLayout.__table__.create(engine, checkfirst=True)
+if engine.dialect.name == 'sqlite':
+    JourneyLayout.__table__.create(engine, checkfirst=True)
 
 class JourneyNode(BaseModel):
     model_config = ConfigDict(extra='forbid')
@@ -340,7 +342,8 @@ class DomainProof(Base):
     verified_until: Mapped[int] = mapped_column(Integer, default=0)
     last_result: Mapped[str] = mapped_column(String(20), default='pending')
 
-DomainProof.__table__.create(engine, checkfirst=True)
+if engine.dialect.name == 'sqlite':
+    DomainProof.__table__.create(engine, checkfirst=True)
 
 class VerificationConsent(BaseModel):
     authorized: bool = Field(strict=True)
@@ -444,7 +447,8 @@ class DnsSnapshot(Base):
     observed_at: Mapped[str] = mapped_column(String(32))
     payload: Mapped[str] = mapped_column(Text)
 
-DnsSnapshot.__table__.create(engine, checkfirst=True)
+if engine.dialect.name == 'sqlite':
+    DnsSnapshot.__table__.create(engine, checkfirst=True)
 _dns_lock = Lock()
 _dns_next = 0.0
 DNS_HISTORY_LIMIT = 20
@@ -498,7 +502,8 @@ class SafetyAudit(Base):
     reason: Mapped[str] = mapped_column(Text)
     address_count: Mapped[int] = mapped_column(Integer, default=0)
 
-SafetyAudit.__table__.create(engine, checkfirst=True)
+if engine.dialect.name == 'sqlite':
+    SafetyAudit.__table__.create(engine, checkfirst=True)
 _safety_lock = Lock()
 _safety_next = 0.0
 
