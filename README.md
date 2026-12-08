@@ -6,6 +6,14 @@
 
 [Static release summary](docs/assets/v0.3.1/STATIC.md) · [v0.3.1 release notes and acceptance](RELEASE-v0.3.1.md)
 
+## v0.4.0-alpha.9 — Tenant-scoped workspace queries
+
+![Illustrated organization-scoped reads and writes](docs/assets/v0.4-alpha.9/tenant-scope.gif)
+
+[Static walkthrough](docs/assets/v0.4-alpha.9/STATIC.md) · [Stage 4.2.4 acceptance and Git commands](STAGE-4.2.4.md)
+
+The workspace API now derives organization filters from its authenticated server-side context. PostgreSQL root records are explicitly assigned to that organization; child reads and writes follow the website/monitor ownership path. Legacy isolated SQLite remains single-owner. The singleton constraints remain in place; no new tenants, membership, RLS, schema migration or production isolation claim. Live PostgreSQL and full regression are acceptance gates.
+
 ## v0.4.0-alpha.8 — Server-derived tenant authentication context
 
 ![Illustrated session validation and server-derived organization context](docs/assets/v0.4-alpha.8/tenant-context.gif)
@@ -99,7 +107,7 @@ GhostLead is an evolving lead integrity platform for businesses and digital agen
 - **Understand** public domain infrastructure with real DNS lookups.
 
 > [!IMPORTANT]
-> This README describes the **v0.4.0-alpha.8 development milestone**, based on the v0.3.1 stable tag. SQLite remains active until explicit local cutover acceptance. PostgreSQL startup requires the guarded launcher and activation marker. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
+> This README describes the **v0.4.0-alpha.9 development milestone**, based on the v0.3.1 stable tag. SQLite remains active until explicit local cutover acceptance. PostgreSQL startup requires the guarded launcher and activation marker. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
 
 ## Release readiness (Stage 3.10)
 

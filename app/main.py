@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import String, Integer, Text, ForeignKey, UniqueConstraint, select, func, delete
 from .runtime_database import runtime_engine
 from .tenant_context import CONTEXT_KEY, owner_context, authenticated_context
+from .tenant_scope import scoped_select, scoped_get, scoped_update, scoped_delete, add_record
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session
 from sqlalchemy.exc import IntegrityError
 
@@ -70,7 +71,7 @@ class ImportLog(Base):
     created_at: Mapped[str]=mapped_column(String(32))
 if engine.dialect.name == 'sqlite':
     Base.metadata.create_all(engine)
-app=FastAPI(title='GhostLead',version='0.4.0-alpha.8',docs_url=None,redoc_url=None,openapi_url=None)
+app=FastAPI(title='GhostLead',version='0.4.0-alpha.9',docs_url=None,redoc_url=None,openapi_url=None)
 app.mount('/static',StaticFiles(directory=ROOT/'app/static'),name='static')
 ph=PasswordHasher()
 COOKIE='ghostlead_session'
@@ -165,11 +166,11 @@ KINDS=['Contact form','Booking flow','CRM delivery','Webhook','Website availabil
 STATUSES=['passed','failed','inconclusive']
 HEADERS={'websites':['name','url'],'monitors':['website_url','name','kind'],'runs':['website_url','monitor_name','observed_at','status','latency_ms','detail'],'lead_events':['website_url','event_key','stage','observed_at']}
 def get_site(s,v):
-    x=s.scalar(select(Site).where(Site.url==url(v)))
+    x=s.scalar(scoped_select(s, Site).where(Site.url==url(v)))
     if not x:raise ValueError('Website does not exist. Add or import it first.')
     return x
 def get_monitor(s,row):
-    site=get_site(s,row.get('website_url'));x=s.scalar(select(Monitor).where(Monitor.site_id==site.id,Monitor.name==clean(row.get('monitor_name'),120,'Monitor name')))
+    site=get_site(s,row.get('website_url'));x=s.scalar(scoped_select(s, Monitor).where(Monitor.site_id==site.id,Monitor.name==clean(row.get('monitor_name'),120,'Monitor name')))
     if not x:raise ValueError('Monitor does not exist. Add or import it first.')
     return x
 def insert(s,kind,row):
@@ -191,7 +192,7 @@ def insert(s,kind,row):
         if stage not in ('source','destination'):raise ValueError('Stage must be source or destination.')
         obj=LeadEvent(site_id=get_site(s,row.get('website_url')).id,event_key=clean(row.get('event_key'),150,'Event key'),stage=stage,observed_at=timestamp(row.get('observed_at')))
     else:raise ValueError('Unknown record type.')
-    s.add(obj);s.flush();return obj
+    return add_record(s,obj,site_model=Site,monitor_model=Monitor)
 @app.post('/api/records/{kind}')
 def create_record(kind:str,row:dict,s:Session=Depends(auth)):
     obj=insert(s,kind,row);id=obj.id;s.commit();return {'id':id}
@@ -213,22 +214,22 @@ def import_csv(kind:str,p:CSVImport,s:Session=Depends(auth)):
         if not count:raise ValueError('File has no data rows.')
     except (ValueError,IntegrityError,csv.Error) as e:
         s.rollback();raise ValueError(f'CSV line {reader.line_num}: '+('Duplicate record or invalid reference.' if isinstance(e,IntegrityError) else str(e))+' Entire import rolled back.')
-    s.add(ImportLog(kind=kind,filename=p.filename,rows=count,created_at=now()));s.commit();return {'rows':count}
+    add_record(s,ImportLog(kind=kind,filename=p.filename,rows=count,created_at=now()),site_model=Site,monitor_model=Monitor);s.commit();return {'rows':count}
 
 def serialize(x):return {c.name:getattr(x,c.name) for c in x.__table__.columns}
 @app.get('/api/workspace')
 def workspace(s:Session=Depends(auth)):
-    sites=[serialize(x) for x in s.scalars(select(Site).order_by(Site.id))]; monitors=[serialize(x) for x in s.scalars(select(Monitor).order_by(Monitor.id))]
-    runs=[serialize(x) for x in s.scalars(select(Run).order_by(Run.observed_at.desc(),Run.id.desc()))]; events=[serialize(x) for x in s.scalars(select(LeadEvent).order_by(LeadEvent.observed_at.desc()))]
-    imports=[serialize(x) for x in s.scalars(select(ImportLog).order_by(ImportLog.id.desc()))]
+    sites=[serialize(x) for x in s.scalars(scoped_select(s, Site).order_by(Site.id))]; monitors=[serialize(x) for x in s.scalars(scoped_select(s, Monitor).order_by(Monitor.id))]
+    runs=[serialize(x) for x in s.scalars(scoped_select(s, Run).order_by(Run.observed_at.desc(),Run.id.desc()))]; events=[serialize(x) for x in s.scalars(scoped_select(s, LeadEvent).order_by(LeadEvent.observed_at.desc()))]
+    imports=[serialize(x) for x in s.scalars(scoped_select(s, ImportLog).order_by(ImportLog.id.desc()))]
     return {'websites':sites,'monitors':monitors,'runs':runs,'lead_events':events,'imports':imports,'kinds':KINDS,'headers':HEADERS}
 @app.delete('/api/records/{kind}/{id}')
 def remove(kind:str,id:int,s:Session=Depends(auth)):
     model={'websites':Site,'monitors':Monitor,'runs':Run,'lead_events':LeadEvent}.get(kind)
     if not model:raise HTTPException(404,'Unknown record type.')
-    obj=s.get(model,id)
+    obj=scoped_get(s, model, id)
     if not obj:raise HTTPException(404,'Record not found.')
-    s.delete(obj);s.commit();return {'ok':True}
+    s.execute(scoped_delete(s, model).where(model.id==id));s.commit();return {'ok':True}
 
 # Stage 2.3: user-authored workflow layouts, separate from observed events.
 # Additive schema only; existing workspace tables are not changed or seeded.
@@ -268,7 +269,7 @@ class JourneyInput(BaseModel):
     edges: list[JourneyEdge] = Field(max_length=300)
 
 def journey_site(s, site_id):
-    if not s.get(Site, site_id):
+    if not scoped_get(s, Site, site_id):
         raise HTTPException(404, 'Website not found.')
 
 def journey_response(site_id, row):
@@ -279,7 +280,7 @@ def journey_response(site_id, row):
 @app.get('/api/journeys/{site_id}')
 def get_journey(site_id: int, s: Session=Depends(auth)):
     journey_site(s, site_id)
-    return journey_response(site_id, s.get(JourneyLayout, site_id))
+    return journey_response(site_id, scoped_get(s, JourneyLayout, site_id))
 
 @app.put('/api/journeys/{site_id}')
 def save_journey(site_id: int, payload: JourneyInput, s: Session=Depends(auth)):
@@ -299,13 +300,14 @@ def save_journey(site_id: int, payload: JourneyInput, s: Session=Depends(auth)):
     stamp = now()
     values = dict(graph_json=graph, revision=payload.revision+1, updated_at=stamp)
     if payload.revision == 0:
-        if s.get(JourneyLayout, site_id): raise HTTPException(409, 'Journey changed. Reload before saving.')
-        s.add(JourneyLayout(site_id=site_id, **values))
-        try: s.commit()
+        if scoped_get(s, JourneyLayout, site_id): raise HTTPException(409, 'Journey changed. Reload before saving.')
+        try:
+            add_record(s,JourneyLayout(site_id=site_id, **values),site_model=Site,monitor_model=Monitor)
+            s.commit()
         except IntegrityError:
             s.rollback(); raise HTTPException(409, 'Journey changed or website removed. Reload before saving.')
     else:
-        result = s.execute(update(JourneyLayout).where(JourneyLayout.site_id==site_id, JourneyLayout.revision==payload.revision).values(**values))
+        result = s.execute(scoped_update(s, JourneyLayout).where(JourneyLayout.site_id==site_id, JourneyLayout.revision==payload.revision).values(**values))
         if result.rowcount != 1:
             s.rollback(); raise HTTPException(409, 'Journey changed. Reload before saving.')
         s.commit()
@@ -327,7 +329,7 @@ def file_import(kind:str, action:Literal['preview','commit'], p:FileImport, s:Se
         if action=='preview':
             s.rollback()
             return {'rows':len(rows),'headers':HEADERS[kind],'preview':[row for _,row in rows[:10]],'saved':False}
-        s.add(ImportLog(kind=kind,filename=p.filename,rows=len(rows),created_at=now()))
+        add_record(s,ImportLog(kind=kind,filename=p.filename,rows=len(rows),created_at=now()),site_model=Site,monitor_model=Monitor)
         s.commit()
         return {'rows':len(rows),'saved':True}
     except (ValueError,IntegrityError) as exc:
@@ -357,7 +359,7 @@ class VerificationConsent(BaseModel):
 
 
 def verification_site(s, site_id):
-    site = s.get(Site, site_id)
+    site = scoped_get(s, Site, site_id)
     if not site: raise HTTPException(404, 'Website not found.')
     return site
 
@@ -379,7 +381,7 @@ def verification_state(site, proof):
 @app.get('/api/verification-summary')
 def verification_summary(s: Session = Depends(auth)):
     """Local inventory labels without challenge values or network requests."""
-    rows = s.execute(select(Site, DomainProof).outerjoin(DomainProof, DomainProof.site_id == Site.id))
+    rows = s.execute(scoped_select(s, Site, Site, DomainProof).outerjoin(DomainProof, DomainProof.site_id == Site.id))
     summary = {}
     for site, proof in rows:
         state = verification_state(site, proof)
@@ -391,7 +393,7 @@ def verification_summary(s: Session = Depends(auth)):
 @app.get('/api/verification/{site_id}')
 def domain_status(site_id:int, s:Session=Depends(auth)):
     site = verification_site(s, site_id)
-    return verification_state(site, s.get(DomainProof, site_id))
+    return verification_state(site, scoped_get(s, DomainProof, site_id))
 
 @app.post('/api/verification/{site_id}/challenge')
 def domain_challenge(site_id:int, p:VerificationConsent, s:Session=Depends(auth)):
@@ -399,21 +401,22 @@ def domain_challenge(site_id:int, p:VerificationConsent, s:Session=Depends(auth)
     if not p.authorized: raise ValueError('Confirm explicit permission before requesting verification.')
     host = dv.hostname_for(site.url)
     t = int(time.time())
-    proof = s.get(DomainProof, site_id)
+    proof = scoped_get(s, DomainProof, site_id)
     values = dict(hostname=host, token='ghostlead-verification='+secrets.token_urlsafe(32),
                   issued_at=t, permission_at=t, checked_at=0, verified_until=0, last_result='pending')
     if proof:
-        for k,v in values.items(): setattr(proof,k,v)
+        if s.execute(scoped_update(s, DomainProof).where(DomainProof.site_id==site_id).values(**values)).rowcount != 1:
+            s.rollback(); raise HTTPException(409, 'Challenge changed. Reload verification.')
     else:
         proof = DomainProof(site_id=site_id, **values)
-        s.add(proof)
+        add_record(s,proof,site_model=Site,monitor_model=Monitor)
     s.commit()
     return verification_state(site, proof)
 
 @app.post('/api/verification/{site_id}/check')
 def domain_check(site_id:int, s:Session=Depends(auth)):
     site = verification_site(s, site_id)
-    proof = s.get(DomainProof, site_id)
+    proof = scoped_get(s, DomainProof, site_id)
     state = verification_state(site, proof)
     if state['status'] != 'pending':
         raise HTTPException(409, 'Generate a new challenge before checking DNS.')
@@ -422,23 +425,23 @@ def domain_check(site_id:int, s:Session=Depends(auth)):
         raise HTTPException(429, 'Wait ten seconds between DNS checks.')
     host, token, issued, previous = proof.hostname, proof.token, proof.issued_at, proof.checked_at
     # Claim one attempt before DNS; release the database transaction during the lookup.
-    q = update(DomainProof).where(DomainProof.site_id==site_id, DomainProof.token==token, DomainProof.checked_at==previous).values(checked_at=t,last_result='checking')
+    q = scoped_update(s, DomainProof).where(DomainProof.site_id==site_id, DomainProof.token==token, DomainProof.checked_at==previous).values(checked_at=t,last_result='checking')
     if s.execute(q).rowcount != 1:
         s.rollback(); raise HTTPException(409, 'Challenge changed. Reload verification.')
     s.commit()
     result = dv.lookup_txt(host, token)
     finish = int(time.time())
     valid = result == 'matched' and finish < issued+dv.CHALLENGE_SECONDS
-    q = update(DomainProof).where(DomainProof.site_id==site_id, DomainProof.token==token, DomainProof.checked_at==t).values(last_result=result if finish < issued+dv.CHALLENGE_SECONDS else 'expired',verified_until=finish+dv.PROOF_SECONDS if valid else 0)
+    q = scoped_update(s, DomainProof).where(DomainProof.site_id==site_id, DomainProof.token==token, DomainProof.checked_at==t).values(last_result=result if finish < issued+dv.CHALLENGE_SECONDS else 'expired',verified_until=finish+dv.PROOF_SECONDS if valid else 0)
     if s.execute(q).rowcount != 1:
         s.rollback(); raise HTTPException(409, 'Challenge changed. Reload verification.')
     s.commit()
-    return verification_state(verification_site(s, site_id), s.get(DomainProof, site_id))
+    return verification_state(verification_site(s, site_id), scoped_get(s, DomainProof, site_id))
 
 @app.delete('/api/verification/{site_id}')
 def domain_revoke(site_id:int, s:Session=Depends(auth)):
     site = verification_site(s, site_id)
-    s.execute(delete(DomainProof).where(DomainProof.site_id==site_id))
+    s.execute(scoped_delete(s, DomainProof).where(DomainProof.site_id==site_id))
     s.commit()
     return verification_state(site, None)
 
@@ -467,8 +470,8 @@ def snapshot_data(row):
 @app.get('/api/intelligence/{site_id}')
 def dns_history(site_id:int, s:Session=Depends(auth)):
     site = verification_site(s, site_id)
-    proof = verification_state(site, s.get(DomainProof, site_id))
-    rows = s.scalars(select(DnsSnapshot).where(DnsSnapshot.site_id==site_id).order_by(DnsSnapshot.id.desc()).limit(DNS_HISTORY_LIMIT)).all()
+    proof = verification_state(site, scoped_get(s, DomainProof, site_id))
+    rows = s.scalars(scoped_select(s, DnsSnapshot).where(DnsSnapshot.site_id==site_id).order_by(DnsSnapshot.id.desc()).limit(DNS_HISTORY_LIMIT)).all()
     return {'hostname':proof['hostname'], 'verification_status':proof['status'], 'history':[snapshot_data(r) for r in rows]}
 
 @app.post('/api/intelligence/{site_id}/lookup')
@@ -488,10 +491,10 @@ def dns_lookup(site_id:int, s:Session=Depends(auth)):
         if dv.hostname_for(site.url) != host:
             raise HTTPException(409, 'Website changed during lookup. Try again.')
         row = DnsSnapshot(site_id=site_id, observed_at=now(), payload=json.dumps(result, ensure_ascii=True))
-        s.add(row); s.flush()
-        stale = s.scalars(select(DnsSnapshot.id).where(DnsSnapshot.site_id==site_id).order_by(DnsSnapshot.id.desc()).offset(DNS_HISTORY_LIMIT)).all()
+        add_record(s,row,site_model=Site,monitor_model=Monitor)
+        stale = s.scalars(scoped_select(s, DnsSnapshot, DnsSnapshot.id).where(DnsSnapshot.site_id==site_id).order_by(DnsSnapshot.id.desc()).offset(DNS_HISTORY_LIMIT)).all()
         if stale:
-            s.execute(delete(DnsSnapshot).where(DnsSnapshot.id.in_(stale)))
+            s.execute(scoped_delete(s, DnsSnapshot).where(DnsSnapshot.id.in_(stale)))
         s.commit()
         return snapshot_data(row)
     finally:
@@ -516,11 +519,11 @@ _safety_next = 0.0
 
 
 def safety_history(s, site_id):
-    return [serialize(r) for r in s.scalars(select(SafetyAudit).where(SafetyAudit.site_id==site_id).order_by(SafetyAudit.id.desc()).limit(30))]
+    return [serialize(r) for r in s.scalars(scoped_select(s, SafetyAudit).where(SafetyAudit.site_id==site_id).order_by(SafetyAudit.id.desc()).limit(30))]
 
 
 def safety_state(s, site):
-    state = verification_state(site, s.get(DomainProof, site.id))
+    state = verification_state(site, scoped_get(s, DomainProof, site.id))
     try:
         target = ns.validate_url(site.url)
         valid, reason = True, 'URL policy passed.'
@@ -545,7 +548,7 @@ def safety_preflight(site_id:int, s:Session=Depends(auth)):
             raise HTTPException(429, 'Wait 15 seconds between preflights.')
         _safety_next = time.monotonic() + 15
         outcome, reason, count = 'blocked', '', 0
-        proof = s.get(DomainProof, site_id)
+        proof = scoped_get(s, DomainProof, site_id)
         state = verification_state(site, proof)
         try:
             target = ns.validate_url(site.url)
@@ -556,7 +559,7 @@ def safety_preflight(site_id:int, s:Session=Depends(auth)):
             addresses = ns.resolve_addresses(target)
             # Fresh database read after DNS: revoked/replaced/expired proof fails closed.
             site = verification_site(s, site_id)
-            proof = s.get(DomainProof, site_id)
+            proof = scoped_get(s, DomainProof, site_id)
             if (site.url != original_url or not proof or proof.token != token or not proof.permission_at or
                     verification_state(site, proof)['status'] != 'verified'):
                 raise ns.SafetyError('Verification changed during preflight. Destination blocked.')
@@ -564,9 +567,9 @@ def safety_preflight(site_id:int, s:Session=Depends(auth)):
         except ns.SafetyError as exc:
             reason = str(exc)
         row = SafetyAudit(site_id=site_id, observed_at=now(), outcome=outcome, reason=reason, address_count=count)
-        s.add(row); s.flush()
-        stale = list(s.scalars(select(SafetyAudit.id).where(SafetyAudit.site_id==site_id).order_by(SafetyAudit.id.desc()).offset(30)))
-        if stale: s.execute(delete(SafetyAudit).where(SafetyAudit.id.in_(stale)))
+        add_record(s,row,site_model=Site,monitor_model=Monitor)
+        stale = list(s.scalars(scoped_select(s, SafetyAudit, SafetyAudit.id).where(SafetyAudit.site_id==site_id).order_by(SafetyAudit.id.desc()).offset(30)))
+        if stale: s.execute(scoped_delete(s, SafetyAudit).where(SafetyAudit.id.in_(stale)))
         s.commit()
         return safety_state(s, verification_site(s, site_id))
     finally:
