@@ -34,11 +34,12 @@ def runtime_pg(password):
                          connect_args={'connect_timeout': 5, 'options': '-c statement_timeout=60000 -c lock_timeout=5000 -c search_path=public,pg_catalog'})
 
 
-def validate_connection(conn):
+def validate_connection(conn, require_organization=False):
     require_identity(conn, 'ghostlead_app')
     from .organization_schema import BASE_TABLES, TARGET_TABLES, validate_organization
     existing = set(inspect(conn).get_table_names(schema='public'))
     require(existing in (BASE_TABLES, TARGET_TABLES), 'Unexpected PostgreSQL table inventory.')
+    require(not require_organization or existing == TARGET_TABLES, 'Apply and verify organization schema before serving.')
     if existing == TARGET_TABLES:
         validate_organization(conn)
     else:
@@ -74,11 +75,11 @@ def verify_transfer(conn, snapshot, source):
     return counts
 
 
-def read_only_check(engine, snapshot=None):
+def read_only_check(engine, snapshot=None, require_organization=False):
     with engine.connect() as conn:
         with conn.begin():
             conn.execute(text('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY'))
-            validate_connection(conn)
+            validate_connection(conn, require_organization=require_organization)
             if snapshot is not None:
                 return verify_transfer(conn, snapshot, SOURCE)
     return None
@@ -98,7 +99,7 @@ def activate(engine, snapshot):
 def serve(engine):
     require('app.main' not in sys.modules, 'Start in a fresh Python process.')
     require(marker_active(DATA), 'Run activate after the successful final transfer.')
-    read_only_check(engine)
+    read_only_check(engine, require_organization=True)
     select_postgres(engine, DATA)
     main = importlib.import_module('app.main')
     require(main.engine is engine, 'Runtime engine mismatch.')

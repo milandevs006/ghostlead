@@ -6,6 +6,14 @@
 
 [Static release summary](docs/assets/v0.3.1/STATIC.md) · [v0.3.1 release notes and acceptance](RELEASE-v0.3.1.md)
 
+## v0.4.0-alpha.8 — Server-derived tenant authentication context
+
+![Illustrated session validation and server-derived organization context](docs/assets/v0.4-alpha.8/tenant-context.gif)
+
+[Static walkthrough](docs/assets/v0.4-alpha.8/STATIC.md) · [Stage 4.2.3 acceptance and Git commands](STAGE-4.2.3.md)
+
+Authenticated requests resolve the current owner and organization using the server-side session digest and the database mapping. The context is immutable and request-scoped in SQLAlchemy session information; client-supplied tenant identifiers cannot select a different tenant. The local PostgreSQL launcher requires the organization schema before serving. The existing singleton restriction remains in place, no session columns or new database tables are added, and existing API response shapes are preserved. This is an authentication-context foundation, not query isolation, tenant-specific session persistence, membership management, RLS or production multi-tenancy. Local PostgreSQL and full regression are acceptance gates.
+
 ## v0.4.0-alpha.7 — Organization schema foundation
 
 ![Illustrated organization migration: backup, rehearsal, backfill and verification](docs/assets/v0.4-alpha.7/organization-foundation.gif)
@@ -91,7 +99,7 @@ GhostLead is an evolving lead integrity platform for businesses and digital agen
 - **Understand** public domain infrastructure with real DNS lookups.
 
 > [!IMPORTANT]
-> This README describes the **v0.4.0-alpha.7 development milestone**, based on the v0.3.1 stable tag. SQLite remains active until explicit local cutover acceptance. PostgreSQL startup requires the guarded launcher and activation marker. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
+> This README describes the **v0.4.0-alpha.8 development milestone**, based on the v0.3.1 stable tag. SQLite remains active until explicit local cutover acceptance. PostgreSQL startup requires the guarded launcher and activation marker. External website crawling, persistent production scheduling, automated form submissions and CRM delivery verification are not implemented yet. The application is a single-owner local workspace, not a production-ready SaaS.
 
 ## Release readiness (Stage 3.10)
 

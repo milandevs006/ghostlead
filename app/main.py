@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import String, Integer, Text, ForeignKey, UniqueConstraint, select, func, delete
 from .runtime_database import runtime_engine
+from .tenant_context import CONTEXT_KEY, owner_context, authenticated_context
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session
 from sqlalchemy.exc import IntegrityError
 
@@ -69,7 +70,7 @@ class ImportLog(Base):
     created_at: Mapped[str]=mapped_column(String(32))
 if engine.dialect.name == 'sqlite':
     Base.metadata.create_all(engine)
-app=FastAPI(title='GhostLead',version='0.4.0-alpha.7',docs_url=None,redoc_url=None,openapi_url=None)
+app=FastAPI(title='GhostLead',version='0.4.0-alpha.8',docs_url=None,redoc_url=None,openapi_url=None)
 app.mount('/static',StaticFiles(directory=ROOT/'app/static'),name='static')
 ph=PasswordHasher()
 COOKIE='ghostlead_session'
@@ -98,14 +99,14 @@ def db():
     with Session(engine) as s: yield s
 def digest(t): return hashlib.sha256(t.encode()).hexdigest()
 def logged(r:Request,s:Session):
-    t=r.cookies.get(COOKIE,'')
-    if not t:return False
-    x=s.get(LoginSession,digest(t)); return bool(x and x.expires>time.time())
+    return authenticated_context(s, LoginSession, Owner, r.cookies.get(COOKIE,''), time.time()) is not None
 def auth(r:Request,s:Session=Depends(db)):
     if not logged(r,s): raise HTTPException(401,'Sign in to continue.')
     return s
 
 def login_cookie(response,s):
+    if owner_context(s, s.get(Owner,1)) is None:
+        raise HTTPException(401,'Sign in to continue.')
     t=secrets.token_urlsafe(32); s.execute(delete(LoginSession).where(LoginSession.expires<=int(time.time())))
     s.add(LoginSession(token=digest(t),expires=int(time.time())+86400*7)); s.commit()
     response.set_cookie(COOKIE,t,httponly=True,samesite='strict',secure=SECURE,max_age=86400*7,path='/')
@@ -128,13 +129,19 @@ async def duplicate(r,e):return JSONResponse({'detail':'Duplicate record or inva
 def index():return FileResponse(ROOT/'app/static/index.html')
 @app.get('/api/session')
 def session_state(r:Request,s:Session=Depends(db)):
-    owner=s.get(Owner,1); ok=bool(owner and logged(r,s))
+    ok=logged(r,s); owner=s.get(Owner,1)
     return {'configured':bool(owner),'authenticated':ok,'workspace':owner.workspace if ok else None,'email':owner.email if ok else None}
+@app.get('/api/organization-context')
+def organization_context(s:Session=Depends(auth)):
+    context=s.info[CONTEXT_KEY]
+    return {'owner_id':context.owner_id,'organization_id':context.organization_id,
+            'tenant_isolation_enabled':False}
+
 class Credentials(BaseModel):
     email:str=Field(max_length=254); password:str=Field(max_length=256); workspace:str=''
 @app.post('/api/setup')
 def setup(p:Credentials,response:Response,s:Session=Depends(db)):
-    if s.get(Owner,1):raise HTTPException(409,'Workspace already configured.')
+    if s.get_bind().dialect.name != 'sqlite' or s.get(Owner,1):raise HTTPException(409,'Workspace already configured.')
     email=clean(p.email,254,'Email').lower()
     if '@' not in email or email.startswith('@') or email.endswith('@'):raise ValueError('Enter a valid email address.')
     if len(p.password)<12:raise ValueError('Use a password of at least 12 characters.')
